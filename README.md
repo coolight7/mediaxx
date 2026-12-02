@@ -32,6 +32,9 @@
   - iconv 由子模块 `libiconv-native` 提供（带 CMake 包与 `Iconv::iconv`），不再手工下载 libiconv 源码
   - `cxx_utilxx` 需要 OpenSSL：系统有开发包就直接用；没有时用
     `-DMEDIAXX_OPENSSL_ROOT=<安装树>` 指定（有静态库时优先静态链接，产物不额外带 libssl/libcrypto）
+  - 这两个依赖库要求构建方在配置时声明对外标识（HTTP 的 `User-Agent` / `Server` 头里的值），
+    没有运行期设置接口：mediaxx 在 [src/CMakeLists.txt](src/CMakeLists.txt) 里把它定成
+    `mediaxx` 加 `project()` 的版本号，升级插件版本时这里要和 `pubspec.yaml` 一起改
   - 接着在项目根目录执行 `./script/debug_build.sh` 即可编译 c++ 代码，debug 编译脚本在编译完成后会运行 test
 - 当修改导出的头文件(src/mediaxx.h)[src/mediaxx.h]内的函数声明后，需要执行 `dart run ffigen --config ffigen.yaml` 更新生成的dart代码
 

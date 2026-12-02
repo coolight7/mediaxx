@@ -7,7 +7,8 @@ cmake_policy(SET CMP0097 NEW)
 # CMP0079 NEW 才允许在父目录对其它目录创建的目标调用 target_link_libraries
 cmake_policy(SET CMP0079 NEW)
 
-project(mediaxx_library VERSION 0.0.1 LANGUAGES C CXX)
+# 版本号与 pubspec.yaml 里声明的一致: 它同时充当对外标识串 "mediaxx/<版本号>" 的后半段
+project(mediaxx_library VERSION 0.0.4 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_CXX_STANDARD 23)
@@ -346,6 +347,25 @@ endforeach ()
 if (NOT DEFINED XX_INSTALL_DIR)
   set(XX_INSTALL_DIR "${CMAKE_INSTALL_PREFIX}")
 endif ()
+
+# ---- 对外标识: 产品名与版本号 ----
+# cxx_utilxx_base / cxx_utilxx 把两者做成编译期常量 (运行期的 setProductName 已删),
+# 构建方必须在配置时声明: 没声明时它们的 CMakeLists 直接报错, 两个库之间取值不一致
+# 也会报错。这里统一用 mediaxx 自己的名字与 project() 的版本号, 两个库再以 PUBLIC
+# 编译定义把同一套值传给 mediaxx 自己的目标。
+# - 依赖库读这两个变量时走的是 `set(... CACHE ...)`, 普通变量会被那一步丢掉
+#   (CMP0126 旧行为), 所以这里写的是缓存项
+# - 强制写入: 值只由本文件决定 (命令行再传同名变量不会生效), 版本号改完重新配置
+#   就生效, 缓存里不会留旧值
+set(XX_PRODUCT_NAME  "mediaxx"             CACHE STRING "对外标识的产品名 (HTTP Server / User-Agent 前缀)" FORCE)
+set(XX_VERSION_STRING "${PROJECT_VERSION}" CACHE STRING "对外标识的发布版本号 (User-Agent / Server 后半段)" FORCE)
+message("[mediaxx] 对外标识: ${XX_PRODUCT_NAME}/${XX_VERSION_STRING}")
+
+# 平台/编译器/架构宏 (XX_IS_*_D) 由 cxx_utilxx_base 统一提供一份: 这里先 include,
+# 两个依赖库的 CMakeLists 才在同一套判定下建目标 (cxx_utilxx 在 include 那份脚本之前
+# 就要用 XX_IS_MSVC_D 选库文件后缀, 不先定义会按非 MSVC 处理)
+include("${CMAKE_CURRENT_SOURCE_DIR}/third_party/cxx_utilxx_base/cmake/xx_platform_macros.cmake")
+
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/cxx_utilxx_base"
                  "${_mediaxx_dep_prefix}/cxx_utilxx_base")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/cxx_utilxx"
